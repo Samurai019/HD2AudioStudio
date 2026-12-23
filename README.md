@@ -114,5 +114,13 @@ python -m unittest discover -s tests -v
 ```
 
 ## 声明与鸣谢
-- 游戏归档解析与 Patch 写入后端来自开源项目 [RaidingForPants/hd2-audio-modder](https://github.com/RaidingForPants/hd2-audio-modder)（详见 `vendor/hd2_audio_modder/UPSTREAM.md`）。
-- 本项目仅读取游戏归档、**绝不修改游戏原版文件**，且不包含任何游戏原版音频、受版权保护的角色参考音频或第三方模型权重。请遵守游戏 Mod 规范与所选语音素材/TTS 模型的使用许可。
+- **冻肉多语言语音 ID 转换表**：内置三语母表（`data/master_catalog.csv`）的语音 ID 映射与跨语言对齐基础源自 **All Language Helldiver Audio ID Transfer Stuff**（作者：[PomeloCatty](https://space.bilibili.com/13262520)（原名 Wuahdiaw，[Nexus Mods](https://next.nexusmods.com/profile/Wuahdiaw)）与 [AtrocityV](https://space.bilibili.com/13831171)，教程：[B站 BV1zcfVYdEWF](https://www.bilibili.com/video/BV1zcfVYdEWF) / [YouTube](https://youtu.be/s6TI8aZVcQc)）。原作者为纯爱发电制作，**严禁任何形式售卖，仅限 MOD 制作交流使用**。
+- **社区音频归档标签表**：游戏音频归档 Hash 与语音槽位映射参考自 **Helldivers 2 Modding Community** 协作维护的 [Helldivers 2 Archive Labeling Spreadsheet](https://docs.google.com/spreadsheets/d/1oQys_OI5DWou4GeRE3mW56j7BIi4M7KftBIPAl1ULFw/edit)。
+- **音频 MOD 开源后端与社区工具**：
+  - [RaidingForPants/hd2-audio-modder](https://github.com/RaidingForPants/hd2-audio-modder)（游戏归档解析与 Patch 写入后端，详见 `vendor/hd2_audio_modder/UPSTREAM.md`）
+  - [Dekr0/hd2_audio_db](https://github.com/Dekr0/hd2_audio_db)（社区音频源元数据与标签数据库）
+  - [Alomare/Audiodiver](https://github.com/Alomare/Audiodiver)（社区开源音频浏览与 MOD 制作工具）
+- **语音合成与音频处理工具链**：
+  - [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp)、[Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3) 与 [Jmica/Drama-3-GGUF](https://huggingface.co/Jmica/Drama-3-GGUF)
+  - [FFmpeg](https://ffmpeg.org/)、[vgmstream](https://github.com/vgmstream/vgmstream) 与 [Audiokinetic Wwise](https://www.audiokinetic.com/)
+- **合规声明**：本项目仅读取游戏归档、**绝不修改游戏原版文件**，且不包含任何游戏原版音频、受版权保护的角色参考音频或第三方模型权重。请遵守游戏 Mod 规范与所选语音素材/TTS 模型的使用许可。
