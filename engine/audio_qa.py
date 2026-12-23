@@ -88,7 +88,7 @@ def cmd_normalize(
     ch = int(audio_cfg.get("channels", 1))
     limiter = float(audio_cfg.get("limiter", 0.95))
     if gain_db is None:
-        gain_db = float(audio_cfg.get("gain_db", -12.0))
+        gain_db = float(audio_cfg.get("gain_db", -8.0))
 
     _, rows = read_csv_rows(manifest_csv)
     rows = [r for r in rows if (r.get("status") or "ready") in ("ready", "approved")]

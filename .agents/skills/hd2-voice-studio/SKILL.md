@@ -38,7 +38,7 @@ python F:\HD2AudioStudio\engine\packager.py preflight --slot English1
 3. **Present a concise One-Page Confirmation Card** and wait for user approval before heavy generation:
    - **Reference Audio & Transcript**: Chosen file + transcribed `reference_text`.
    - **Character Persona Card** (for Path B): First-person pronoun, tone/catchphrases, **squadmate address terms** (strictly scrubbed of source-universe protagonist titles — see Anti-Immersion-Break Rule below), and `locked_delivery` emotion tag for numbers/directions/distances.
-   - **Target Settings**: Target language (`ja`, `zh`, `en`, `ko`, etc.), Voice Slot (`English1`–`English4`, default `English1`), default volume `-11.0 dB` (mention `--radio-fx` helmet filter as optional).
+   - **Target Settings**: Target language (`ja`, `zh`, `en`, `ko`, etc.), Voice Slot (`English1`–`English4`, default `English1`), default volume `-8.0 dB` (mention `--radio-fx` helmet filter as optional).
    - **User Decisions to Confirm**:
      1. Confirm / tweak the summarized **character persona** & reference transcript.
      2. **Path A (Simple / Faithful)** vs **Path B (Full Persona Rewrite)**.
@@ -67,7 +67,7 @@ python F:\HD2AudioStudio\engine\packager.py preflight --slot English1
 
 1. For Path B, draft `F:\HD2AudioStudio\projects\<project>\style_guide.md` first (character voice, first-person pronoun, squadmate address terms with zero protagonist titles, `locked_delivery` tag, and combat vocal vibe calibrated from the original combat clips).
 2. Pick 12 representative lines from `catalog.csv` covering all 4 tiers (`locked` direction + distance, `tactical` reload/orbital/stim/grenade, `creative` democracy/sample/liberty/injury, `nonverbal` laugh/cry) and write ONLY those 12 lines to `F:\HD2AudioStudio\projects\<project>\sample_manifest.csv` (for Path A, pull directly from `catalog.csv` with `default_tags`).
-3. Synthesize, normalize (`-11.0 dB`), inspect, and generate `sample_review.html` for those 12 lines:
+3. Synthesize, normalize (`-8.0 dB`), inspect, and generate `sample_review.html` for those 12 lines:
    ```powershell
    python F:\HD2AudioStudio\engine\drama3_tts.py generate `
      --manifest F:\HD2AudioStudio\projects\<project>\sample_manifest.csv `
@@ -124,7 +124,7 @@ Consult [references/drama3-tags.md](./references/drama3-tags.md) for Drama 3 emo
 
 ### Step 5: Full Synthesis + Automated QA & Bad-Take Redraw
 1. Run full synthesis (`drama3_tts.py generate` skips already-generated audition WAVs automatically).
-2. Normalize all WAVs to 48 kHz mono 16-bit PCM (`audio_qa.py normalize`, default `-11.0 dB`) and inspect (`audio_qa.py inspect --bad-ids-out bad_ids.json`).
+2. Normalize all WAVs to 48 kHz mono 16-bit PCM (`audio_qa.py normalize`, default `-8.0 dB`) and inspect (`audio_qa.py inspect --bad-ids-out bad_ids.json`).
 3. If `bad_ids.json` is non-empty, automatically redraw only those IDs with `--ids-file bad_ids.json --overwrite` (up to 2 rounds), re-normalize, and re-inspect until `pack_ready` is `true`.
 4. Stop the Drama 3 background daemon to release VRAM.
 
