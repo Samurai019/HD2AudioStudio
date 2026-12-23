@@ -38,7 +38,7 @@ python F:\HD2AudioStudio\engine\packager.py preflight --slot English1
 3. **Present a concise One-Page Confirmation Card** and wait for user approval before heavy generation:
    - **Reference Audio & Transcript**: Chosen file + transcribed `reference_text`.
    - **Character Persona Card** (for Path B): First-person pronoun, tone/catchphrases, **squadmate address terms** (strictly scrubbed of source-universe protagonist titles — see Anti-Immersion-Break Rule below), and `locked_delivery` emotion tag for numbers/directions/distances.
-   - **Target Settings**: Target language (`ja`, `zh`, `en`, `ko`, etc.), Voice Slot (`English1`–`English4`, default `English1`), default volume `-8.0 dB` (mention `--radio-fx` helmet filter as optional).
+   - **Target Settings**: Target language (`ja`, `zh`, `en`, `ko`, etc.), Voice Slot (`English1`–`English4`, default `English1`), default volume `-8.0 dB` (do **not** ask about adding `--radio-fx` / radio filter — Helldivers 2 automatically applies its own in-game radio effect to all player voices).
    - **User Decisions to Confirm**:
      1. Confirm / tweak the summarized **character persona** & reference transcript.
      2. **Path A (Simple / Faithful)** vs **Path B (Full Persona Rewrite)**.
