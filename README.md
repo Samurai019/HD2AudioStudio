@@ -1,0 +1,118 @@
+# HD2AudioStudio — Helldivers 2 AI Agent Voice Mod Studio
+
+一个面向《绝地潜兵 2》（Helldivers 2）的 **AI Agent Skill + 确定性音频生产工具箱**。  
+你只需提供一段角色参考音频（或任意角色 Wiki / 资料页链接），AI Agent 即可全权接管：**听音转写与战斗人设校准 → 12 条样片先行试听 → 785 条台词创作（A 忠实直译 / B 人设重塑）→ 批量情绪 TTS 合成 → FFmpeg 规范化与自动坏片重抽 → Wwise 无头编码与 SHA-256 回读校验 → 生成即用 ZIP MOD 包与四栏对比试听网页**。
+
+---
+
+## 核心特性
+
+- **Agent Skill 驱动**：开箱即用的 `.agents/skills/hd2-voice-studio/`，遵循 **Step 0 静默体检 → Step 1 一页确认单 → Step 3 先跑 12 条样片 → Step 4 确认后再全量写作** 的防返工工作流。
+- **支持全部 4 个语音槽位（Voice 1–4）**：原生内置 `English1`（女1）、`English2`（男1）、`English3`（女2）、`English4`（男2）归档映射，可同时制作多角色共存语音包。
+- **785 条干净三语母表**：内置人工校对修复后的 `data/master_catalog.csv`（涵盖英/日/中标准直译、4 层分类与默认情绪标签，100% 覆盖游戏语音归档）。
+- **双台词路径 + 防出戏铁律**：
+  - **路径 A（简化版）**：忠实套用《绝地潜兵 2》原版台词（原生支持日/中/英直出，其他语言可自动直译）。
+  - **路径 B（人设重塑）**：融合角色性格与口癖，强制锁定数字/方位/距离不魔改，且严禁出现原世界观主角称呼（如指挥官/提督/博士/老师等），100% 贴合 4 人小队战术通讯。
+- **四栏试听对比网页**：自动生成本地 `review.html`（原台词 / 原语音 / 新台词 / 新语音并排点播 + 勾选导出重抽清单）。
+- **游戏更新增量 Diff**：支持无头扫描最新游戏归档，自动比对新增/删除/变更的 `audio_id`。
+
+---
+
+## 依赖的第三方工具（安装 Skill 前请先准备）
+
+本仓库仅包含工具箱源码、Skill 定义、Wwise 转换模板和三语母表，**不包含**游戏本体文件、第三方二进制程序或 TTS 模型权重。请按需安装以下工具，并将路径填入 `config/studio.json`：
+
+### 1. 基础必需工具
+
+| 工具 | 用途 | 官方下载地址 |
+|---|---|---|
+| **Python 3.10+** | 运行 `engine/` 工具箱与打包脚本 | https://www.python.org/downloads/ |
+| **FFmpeg** | 音频转码（48 kHz 单声道 16-bit PCM）、增益/限幅与无线电滤镜 | https://ffmpeg.org/download.html <br>Windows 预编译：https://github.com/BtbN/FFmpeg-Builds/releases |
+| **Audiokinetic Wwise** (`WwiseConsole.exe`) | 将 WAV 无头批量编码为游戏 `.wem` 格式 | https://www.audiokinetic.com/en/download/ |
+| **vgmstream** (`vgmstream-cli.exe`) | （推荐）解码游戏原版 `.wem` 为 `.wav`，用于四栏试听网页对比原声 | https://github.com/vgmstream/vgmstream-releases/releases <br>源码仓库：https://github.com/vgmstream/vgmstream |
+| **hd2-audio-modder** | 游戏归档解析与 Patch 写入后端（核心无头模块已内嵌于 `vendor/hd2_audio_modder/`） | https://github.com/RaidingForPants/hd2-audio-modder |
+
+安装 Python 依赖（供内嵌的 `hd2_audio_modder` 使用）：
+```powershell
+pip install -r requirements.txt
+```
+
+### 2. 语音合成（TTS）服务（请自行配置）
+
+本工作流**不强制绑定某一款 TTS 模型**，你可以在 `config/studio.json` 中自行配置本地或云端语音合成服务。  
+**强烈建议使用支持情绪/语气控制的现代 TTS 模型**，因为《绝地潜兵 2》战场包含冷静报点、紧张换弹、受伤痛呼、狂笑与战吼等强烈情绪反差，普通无情绪 TTS 容易出现“导航合成音”感。
+
+推荐方案：
+
+| 方案 | 类型 | 特点 | 官方地址 |
+|---|---|---|---|
+| **Fish Audio Drama 3 + `audio.cpp`**（本仓库默认集成） | 本地部署（GGUF / CUDA） | 原生支持 `[shy, determined]`、`[calm, focused]`、`[shouting]`、`[in pain]` 等内联情绪标签与参考音频缓存，单卡 785 条约 15 分钟 | 推理引擎 `audio.cpp`：https://github.com/0xShug0/audio.cpp <br>Drama 3 模型：https://huggingface.co/fishaudio/drama-3 <br>Drama 3 GGUF：https://huggingface.co/Jmica/Drama-3-GGUF |
+| **MiniMax TTS** | 云端 API | 音色克隆质量高、多语言自然、原生支持精细情绪与语速控制，无需高显存本地显卡 | 国际版平台：https://platform.minimax.io/ <br>中国大陆平台：https://platform.minimaxi.com/ |
+| **其他自定义 TTS** | 本地 / 云端 | 如 Fish Speech / CosyVoice / GPT-SoVITS / ElevenLabs 等任何支持音色克隆与情绪控制的模型 | 只需按 `engine/drama3_tts.py` 的输入/输出接口（读 `manifest.csv` → 输出 `draft/<audio_id>.wav`）替换或封装适配器即可 |
+
+---
+
+## 快速安装与使用
+
+### 1. 克隆仓库并配置本机路径
+```powershell
+git clone https://github.com/Samurai019/HD2AudioStudio.git
+cd HD2AudioStudio
+pip install -r requirements.txt
+copy config\studio.example.json config\studio.json
+```
+编辑 `config/studio.json`，填入你本机的：
+- `studio_root`（当前仓库路径）
+- `audio.ffmpeg`（`ffmpeg.exe` 路径）
+- `audio.vgmstream_cli`（可选，`vgmstream-cli.exe` 路径）
+- `wwise.console_exe`（`WwiseConsole.exe` 路径）
+- `game.data_dir`（Steam 下 `Helldivers 2/data` 目录）
+- `tts.provider` 及你所选 TTS 服务（如 `drama3` 或 `minimax`）的连接配置
+
+### 2. 安装 AI Agent Skill
+将 `.agents/skills/hd2-voice-studio/` 复制到你的 Agent 全局 Skill 目录（例如 Antigravity 全局目录 `~/.gemini/config/skills/hd2-voice-studio/`），或者直接将本仓库目录作为工作区打开（Agent 会自动发现 `.agents/skills/hd2-voice-studio/SKILL.md`）。
+
+### 3. 开始制作语音包
+在对话中直接告诉 Agent：
+- 「帮我用这段参考音频做个绝地潜兵2日语语音包」并附上音频文件；
+- 或直接丢入任意角色 Wiki / 资料页链接：「使用 hd2-voice-studio，参考这个角色页做日语语音包 `<URL>`」。
+
+Agent 会自动执行：
+1. **Step 0**：静默体检本地环境，缺项会给出明确指引；
+2. **Step 1**：分析参考音频（含日常 + 战斗语气校准），输出一页确认单让你确认人设、A/B 路线、语音槽位（1–4）、是否先试听样片及是否并行写台词；
+3. **Step 3**：先生成 12 条代表性样片和 `sample_review.html` 供你验收；
+4. **Step 4–7**：确认满意后全量创作 785 条台词、批量生成、FFmpeg 规范化与自动坏片重抽、无头 Wwise 编码回读校验，交付最终 **ZIP MOD 包** 与完整四栏对比网页 **`review.html`**。
+
+---
+
+## 目录结构
+
+```text
+HD2AudioStudio/
+├── .agents/skills/hd2-voice-studio/   # AI Agent Skill 定义与参考手册
+├── config/
+│   └── studio.example.json            # 本机工具与 TTS 配置模板（复制为 studio.json 使用）
+├── data/
+│   ├── master_catalog.csv             # 785 条校对完成的英/日/中三语母表（含 Voice 1-4 ID）
+│   └── templates/                     # Wwise AudioConversionTemplate 转换模板
+├── engine/                            # 确定性 Python CLI 工具箱
+│   ├── catalog.py                     # 母表/表格解析、游戏归档扫描、更新 Diff 与原声提取
+│   ├── script_prep.py                 # 4 层分类、Path A 直出、Path B 批次导出/合并
+│   ├── drama3_tts.py                  # Drama 3 (audio.cpp) 批量/单条 TTS 适配器
+│   ├── audio_qa.py                    # FFmpeg 48kHz 单声道规范化与自动物理质检
+│   ├── packager.py                    # 无头 Wwise 编码、Patch 回读 SHA-256 校验与 ZIP 打包
+│   └── review_page.py                 # 四栏对比试听网页生成器
+├── vendor/hd2_audio_modder/           # 内嵌的 hd2-audio-modder 核心无头模块
+└── tests/                             # 单元测试
+```
+
+---
+
+## 测试验证
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## 声明与鸣谢
+- 游戏归档解析与 Patch 写入后端来自开源项目 [RaidingForPants/hd2-audio-modder](https://github.com/RaidingForPants/hd2-audio-modder)（详见 `vendor/hd2_audio_modder/UPSTREAM.md`）。
+- 本项目仅读取游戏归档、**绝不修改游戏原版文件**，且不包含任何游戏原版音频、受版权保护的角色参考音频或第三方模型权重。请遵守游戏 Mod 规范与所选语音素材/TTS 模型的使用许可。

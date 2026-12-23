@@ -1,0 +1,4 @@
+# Core Python dependencies required by vendored hd2_audio_modder
+# (All engine scripts under engine/ use Python standard library only)
+lz4>=4.3.0
+numpy>=1.24.0

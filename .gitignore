@@ -1,0 +1,27 @@
+# Local machine config (contains local game/tool paths & API keys)
+config/studio.json
+
+# User projects, generated audio, reference voices, and exported ZIPs
+projects/
+
+# Game original audio cache, archive baselines, raw community workbooks, and temp batches
+data/original_audio/
+data/baselines/
+data/workbook/
+data/master_batches/
+
+# Downloaded third-party binaries
+tools/
+
+# Wwise template caches
+data/templates/**/.cache/
+data/templates/**/*.validationcache
+data/templates/**/*.prof
+data/templates/**/*.wsettings
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db

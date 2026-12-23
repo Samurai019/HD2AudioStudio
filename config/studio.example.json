@@ -1,0 +1,80 @@
+{
+  "studio_root": "F:/HD2AudioStudio",
+  "tts": {
+    "provider": "drama3_audiocpp",
+    "notes": "Choose a TTS model with emotion/delivery control (recommended: Fish Audio Drama 3 via audio.cpp, or MiniMax TTS API). Set provider to 'drama3_audiocpp', 'minimax', or 'custom'."
+  },
+  "drama3": {
+    "audiocpp_dir": "C:/path/to/audio.cpp",
+    "server_exe": "C:/path/to/audio.cpp/audiocpp_server.exe",
+    "cli_exe": "C:/path/to/audio.cpp/audiocpp_cli.exe",
+    "server_config": "C:/path/to/audio.cpp/drama3-server.json",
+    "server_url": "http://127.0.0.1:8035",
+    "model_id": "drama-3",
+    "model_path": "C:/path/to/models/Drama-3-GGUF/drama-3.gguf",
+    "family": "fish_drama3",
+    "default_options": {
+      "temperature": 0.9,
+      "top_p": 0.9,
+      "top_k": 4097,
+      "max_tokens": 500,
+      "postprocess_output": true
+    }
+  },
+  "minimax": {
+    "api_base": "https://api.minimax.io",
+    "api_key_env": "MINIMAX_API_KEY",
+    "model": "speech-02-hd",
+    "voice_id": ""
+  },
+  "audio": {
+    "ffmpeg": "C:/path/to/ffmpeg/bin/ffmpeg.exe",
+    "vgmstream_cli": "F:/HD2AudioStudio/tools/vgmstream/vgmstream-cli.exe",
+    "original_audio_dir": "F:/HD2AudioStudio/data/original_audio",
+    "sample_rate": 48000,
+    "channels": 1,
+    "gain_db": -11.0,
+    "limiter": 0.95,
+    "loudnorm_lufs": null,
+    "radio_fx": false
+  },
+  "game": {
+    "data_dir": "C:/Program Files (x86)/Steam/steamapps/common/Helldivers 2/data",
+    "default_slot": "English1",
+    "default_patch_name": "9ba626afa44a3aa3.patch_0",
+    "slots": {
+      "English1": {
+        "archive_id": "76b0a0e66d61aa15",
+        "workbook_column": "English1",
+        "description": "English Voice 1 (Female 1)"
+      },
+      "English2": {
+        "archive_id": "b98c5b68db4cca84",
+        "workbook_column": "English2",
+        "description": "English Voice 2 (Male 1)"
+      },
+      "English3": {
+        "archive_id": "e8e43494a3d38e6c",
+        "workbook_column": "English3",
+        "description": "English Voice 3 (Female 2)"
+      },
+      "English4": {
+        "archive_id": "ce6b3d08283efc3d",
+        "workbook_column": "English4",
+        "description": "English Voice 4 (Male 2)"
+      }
+    }
+  },
+  "wwise": {
+    "console_exe": "C:/Audiokinetic/Wwise/Authoring/x64/Release/bin/WwiseConsole.exe",
+    "template_wproj": "F:/HD2AudioStudio/data/templates/AudioConversionTemplate/AudioConversionTemplate.wproj"
+  },
+  "catalog": {
+    "master_catalog_csv": "F:/HD2AudioStudio/data/master_catalog.csv",
+    "workbook_xlsx": "",
+    "sheet_name": "ID表",
+    "english_column": "英语文本",
+    "japanese_column": "日语文本",
+    "baselines_dir": "F:/HD2AudioStudio/data/baselines"
+  }
+}

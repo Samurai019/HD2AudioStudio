@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{B4A73EF0-835E-45FA-8EAD-5E15FDFDF665}" SchemaVersion="137">
+	<Busses>
+		<WorkUnit Name="Default Work Unit" ID="{B4A73EF0-835E-45FA-8EAD-5E15FDFDF665}" PersistMode="Standalone">
+			<ChildrenList>
+				<Bus Name="Main Audio Bus" ID="{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}">
+					<ReferenceList>
+						<Reference Name="AudioDevice" PluginName="System" CompanyID="0" PluginID="174" PluginType="7">
+							<ObjectRef Name="System" ID="{8D490C94-DE45-40AF-BA75-1E286877FC38}" WorkUnitID="{38577733-C807-46B0-823A-3F6350B28402}"/>
+						</Reference>
+					</ReferenceList>
+				</Bus>
+			</ChildrenList>
+		</WorkUnit>
+	</Busses>
+</WwiseDocument>
