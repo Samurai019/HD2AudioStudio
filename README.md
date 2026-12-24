@@ -134,4 +134,3 @@ python -m unittest discover -s tests -v
 - **语音合成与音频处理工具链**：
   - [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp)、[Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3) 与 [Jmica/Drama-3-GGUF](https://huggingface.co/Jmica/Drama-3-GGUF)
   - [FFmpeg](https://ffmpeg.org/)、[vgmstream](https://github.com/vgmstream/vgmstream) 与 [Audiokinetic Wwise](https://www.audiokinetic.com/)
-- **合规声明**：本项目仅读取游戏归档、**绝不修改游戏原版文件**，且不包含任何游戏原版音频、受版权保护的角色参考音频或第三方模型权重。请遵守游戏 Mod 规范与所选语音素材/TTS 模型的使用许可。
