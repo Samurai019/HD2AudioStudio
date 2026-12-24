@@ -97,6 +97,50 @@ def inspect_wav(path: Path) -> dict[str, Any]:
         }
 
 
+def resolve_role_config(config: dict[str, Any], role: str) -> dict[str, Any]:
+    roles = config.get("game", {}).get("roles", {})
+    if role not in roles:
+        raise ValueError(f"Unknown role '{role}'. Available roles: {', '.join(roles)}")
+    return roles[role]
+
+
+def resolve_role_archives(
+    config: dict[str, Any],
+    *,
+    role: str | None = None,
+    slot: str | None = None,
+    archive_override: str | None = None,
+) -> list[Path]:
+    if archive_override:
+        paths = []
+        for raw in str(archive_override).split(","):
+            p = Path(raw.strip()).resolve()
+            if not p.is_file():
+                raise FileNotFoundError(f"Archive file not found: {p}")
+            paths.append(p)
+        return paths
+    game_cfg = config.get("game", {})
+    data_dir = Path(game_cfg.get("data_dir", ""))
+    roles = game_cfg.get("roles", {})
+    # Allow passing an NPC role name directly via --slot for convenience
+    if not role and slot and slot in roles and slot != "helldiver":
+        role = slot
+    if role and role != "helldiver":
+        rcfg = resolve_role_config(config, role)
+        aids = rcfg.get("archives", [])
+        if not aids:
+            raise ValueError(f"Role '{role}' has no archives configured in studio.json.")
+        paths = []
+        for aid in aids:
+            p = (data_dir / aid).resolve()
+            if not p.is_file():
+                raise FileNotFoundError(f"Game archive not found for role '{role}': {p}")
+            paths.append(p)
+        return paths
+    effective_slot = slot or game_cfg.get("default_slot", "English1")
+    return [resolve_archive_path(config, effective_slot, None)]
+
+
 def resolve_archive_path(config: dict[str, Any], slot: str, archive_override: str | None = None) -> Path:
     if archive_override:
         p = Path(archive_override).resolve()
@@ -106,6 +150,11 @@ def resolve_archive_path(config: dict[str, Any], slot: str, archive_override: st
     game_cfg = config.get("game", {})
     slot_cfg = game_cfg.get("slots", {}).get(slot, {})
     archive_id = slot_cfg.get("archive_id", "").strip()
+    if not archive_id:
+        role_cfg = game_cfg.get("roles", {}).get(slot, {})
+        role_archives = role_cfg.get("archives", [])
+        if role_archives:
+            archive_id = role_archives[0].strip()
     data_dir = Path(game_cfg.get("data_dir", ""))
     if not archive_id:
         raise ValueError(

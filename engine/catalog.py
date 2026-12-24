@@ -26,6 +26,7 @@ from common import (
     now_iso,
     read_csv_rows,
     resolve_archive_path,
+    resolve_role_config,
     sanitize_project_name,
     sha256_bytes,
     sha256_file,
@@ -46,6 +47,7 @@ CATALOG_FIELDS = [
     "line_id",
     "audio_id",
     "slot",
+    "archive_id",
     "english_text",
     "japanese_text",
     "chinese_text",
@@ -403,44 +405,52 @@ def build_catalog_from_master(
     master_csv: Path,
     out_csv: Path,
     slot: str = "English1",
+    role: str = "helldiver",
+    default_archive_id: str = "",
     inventory_path: Path | None = None,
     report_path: Path | None = None,
 ) -> dict[str, Any]:
     fields, rows = read_csv_rows(master_csv)
-    if slot not in fields:
-        raise ValueError(f"Slot '{slot}' column not found in master_catalog.csv (available: {fields})")
+    is_role_catalog = "audio_id" in fields and slot not in fields
+    if not is_role_catalog and slot not in fields:
+        raise ValueError(f"Slot '{slot}' column not found in {master_csv.name} (available: {fields})")
     inv = _load_inventory_lookup(inventory_path)
     output: list[dict[str, Any]] = []
     for idx, r in enumerate(rows, start=1):
-        aid = (r.get(slot) or "").strip()
+        aid = (r.get("audio_id") if is_role_catalog else r.get(slot) or "").strip()
         if not aid:
             continue
         inv_entry = inv.get(aid, {})
         dur = (r.get("original_duration_ms") or "").strip() or str(inv_entry.get("duration_ms", ""))
+        orig_bytes = (r.get("original_bytes") or "").strip() or str(inv_entry.get("bytes", ""))
+        arch_id = (r.get("archive_id") or "").strip() or default_archive_id
+        effective_slot = role if is_role_catalog else slot
         output.append(
             {
-                "line_id": f"{slot.lower()}_{idx:04d}",
+                "line_id": f"{effective_slot.lower()}_{idx:04d}",
                 "audio_id": aid,
-                "slot": slot,
+                "slot": effective_slot,
+                "archive_id": arch_id,
                 "english_text": (r.get("english_text") or "").strip(),
                 "japanese_text": (r.get("japanese_text") or "").strip(),
                 "chinese_text": (r.get("chinese_text") or "").strip(),
                 "emotion_hint": (r.get("emotion_hint") or "").strip(),
                 "default_tags": (r.get("default_tags") or "").strip(),
                 "original_duration_ms": dur,
-                "original_bytes": str(inv_entry.get("bytes", "")),
+                "original_bytes": orig_bytes,
                 "source_row": str(r.get("row_id") or idx),
                 "status": "ready" if re.fullmatch(r"\d+", aid) else "unresolved",
                 "tier": (r.get("tier") or "").strip(),
                 "subtype": (r.get("subtype") or "").strip(),
-                "notes": "from_master_catalog",
+                "notes": (r.get("subrole") or r.get("source_status") or "from_master_catalog").strip(),
             }
         )
     write_csv_rows(out_csv, CATALOG_FIELDS, output)
     report = {
         "generated_at": now_iso(),
         "source": str(master_csv.resolve()),
-        "slot": slot,
+        "role": role,
+        "slot": role if is_role_catalog else slot,
         "total_rows": len(output),
         "ready_rows": sum(1 for r in output if r["status"] == "ready"),
         "out_csv": str(out_csv.resolve()),
@@ -454,7 +464,8 @@ def init_project(
     *,
     config: dict[str, Any],
     project_name: str,
-    slot: str,
+    role: str = "helldiver",
+    slot: str = "English1",
     target_language: str,
     path_mode: str,
     reference_audio: Path,
@@ -476,15 +487,30 @@ def init_project(
         shutil.copy2(ref_src, ref_dst)
 
     cat_csv = proj_dir / "catalog.csv"
-    master_cfg = config.get("catalog", {}).get("master_catalog_csv", "")
-    master_path = Path(master_cfg).resolve() if master_cfg else None
+    roles_cfg = config.get("game", {}).get("roles", {})
+    role_cfg = roles_cfg.get(role, {})
+    is_npc_role = role != "helldiver" and bool(role_cfg)
+    effective_slot = role if is_npc_role else slot
+
+    if is_npc_role:
+        master_path = Path(role_cfg["catalog_csv"]).resolve()
+        default_arch = (role_cfg.get("archives") or [""])[0]
+        archives_list = list(role_cfg.get("archives") or [])
+    else:
+        master_cfg = config.get("catalog", {}).get("master_catalog_csv", "")
+        master_path = Path(master_cfg).resolve() if master_cfg else None
+        default_arch = config.get("game", {}).get("slots", {}).get(slot, {}).get("archive_id", "")
+        archives_list = [default_arch] if default_arch else []
+
     wb_path = (workbook or Path(config["catalog"]["workbook_xlsx"])).resolve()
 
     if workbook is None and master_path and master_path.is_file():
         parse_report = build_catalog_from_master(
             master_csv=master_path,
             out_csv=cat_csv,
-            slot=slot,
+            slot=effective_slot,
+            role=role,
+            default_archive_id=default_arch,
             inventory_path=inventory,
             report_path=proj_dir / "reports" / "catalog_parse.json",
         )
@@ -506,7 +532,9 @@ def init_project(
         "project_name": safe_name,
         "created_at": now_iso(),
         "updated_at": now_iso(),
-        "slot": slot,
+        "role": role,
+        "slot": effective_slot,
+        "archives": archives_list,
         "target_language": target_language,
         "path_mode": path_mode,
         "reference_audio": str(ref_dst),
@@ -557,6 +585,7 @@ def main() -> int:
 
     p_init = sub.add_parser("init-project", help="Initialize a new voice mod project workspace")
     p_init.add_argument("--name", required=True)
+    p_init.add_argument("--role", default="helldiver", help="Target role (helldiver, mission_control, democracy_officer, eagle1, pelican1, buzzard1, ship_master, service_tech)")
     p_init.add_argument("--slot", default="English1")
     p_init.add_argument("--lang", default="ja", help="Target language code, e.g. ja, zh, en, ko")
     p_init.add_argument("--path-mode", choices=("A", "B"), default="A")
@@ -565,6 +594,8 @@ def main() -> int:
     p_init.add_argument("--persona", default="")
     p_init.add_argument("--workbook", type=Path)
     p_init.add_argument("--inventory", type=Path)
+
+    sub.add_parser("list-roles", help="List all configured voice roles and their catalog status")
 
     args = parser.parse_args()
     cfg = load_studio_config(args.config)
@@ -608,6 +639,7 @@ def main() -> int:
         res = init_project(
             config=cfg,
             project_name=args.name,
+            role=args.role,
             slot=args.slot,
             target_language=args.lang,
             path_mode=args.path_mode,
@@ -617,6 +649,19 @@ def main() -> int:
             workbook=args.workbook,
             inventory=args.inventory,
         )
+    elif args.cmd == "list-roles":
+        roles_out = {}
+        for rkey, rcfg in cfg.get("game", {}).get("roles", {}).items():
+            cpath = Path(rcfg.get("catalog_csv", ""))
+            roles_out[rkey] = {
+                "display_name": rcfg.get("display_name", rkey),
+                "catalog_csv": str(cpath),
+                "catalog_exists": cpath.is_file(),
+                "archives": rcfg.get("archives", rcfg.get("slots", [])),
+                "audition_count": rcfg.get("audition_count", 12),
+                "comms_style": rcfg.get("comms_style", "squad_peer"),
+            }
+        res = {"roles": roles_out}
     else:
         raise ValueError(f"Unknown command: {args.cmd}")
 

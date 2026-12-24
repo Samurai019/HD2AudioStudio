@@ -1,10 +1,14 @@
 # Drama 3 Emotion Tags & Line Design Guide
 
-## Anti-Immersion-Break Rule (Peer-to-Peer Squad Comms)
-In Helldivers 2, all player voice lines are **in-squad tactical communications** between 4 equal Helldivers fighting side by side.
-- **FORBIDDEN by default**: Addressing teammates with source-universe protagonist titles (`指挥官`/`指揮官`, `Honey`/`ハニー`, `提督`, `博士`/`ドクター`, `老师`/`先生`, `Master`/`マスター`, `制作人`/`プロデューサー`, `舰长`/`艦長`, `旅人`, `开拓者`), or referencing out-of-universe home bases/factions.
-- **ALLOWED ONLY IF** the user explicitly requests a specific title/easter egg during Step 1 confirmation.
-- **HOW TO PRESERVE PERSONA**: Channel the character through their **first-person pronoun, sentence endings, verbal tics, confidence/temperament, and emotional reactions**, while addressing allies as squadmates (`みんな`, `あんたたち`, `そっち`, `相棒`, `味方` / `大伙`, `各位`, `队友`, `搭档`).
+## Role-Aware Immersion Rule
+- **Player Helldiver (`helldiver` / `squad_peer`)**: All player voice lines are **in-squad tactical communications** between 4 equal Helldivers fighting side by side.
+  - **FORBIDDEN by default**: Addressing teammates with source-universe protagonist titles (`指挥官`/`指揮官`, `Honey`/`ハニー`, `提督`, `博士`/`ドクター`, `老师`/`先生`, `Master`/`マスター`, `制作人`/`プロデューサー`, `舰长`/`艦長`, `旅人`, `开拓者`), or referencing out-of-universe home bases/factions.
+  - **ALLOWED ONLY IF** the user explicitly requests a specific title/easter egg during Step 1 confirmation.
+  - **HOW TO PRESERVE PERSONA**: Channel the character through their **first-person pronoun, sentence endings, verbal tics, confidence/temperament, and emotional reactions**, while addressing allies as squadmates (`みんな`, `あんたたち`, `そっち`, `相棒`, `味方` / `大伙`, `各位`, `队友`, `搭档`).
+- **NPC Roles (`mission_control`, `democracy_officer`, `eagle1`, `pelican1`, `buzzard1`, `ship_master`, `service_tech`)**:
+  - These characters speak **to** the player Helldiver from orbital command, close air support, extraction shuttle, or the Super Destroyer bridge.
+  - Always keep **Helldivers 2 universe terminology** intact (Super Earth, Super Destroyer, Helldivers, Terminids, Automatons, Cyborgs/Cyberstan, Illuminate, The Void/寂域, Stratagems, SEAF) and scrub out-of-universe source faction/base names.
+  - Persona-fitting address terms toward the player (`绝地潜兵`/`潜兵`/`长官`/`ヘルダイバー`, or a role-appropriate form of address confirmed in Step 1) are encouraged so the NPC feels authentic.
 
 ## Drama 3 Delivery Tags
 Fish Audio Drama 3 supports inline performance tags placed directly before the spoken text (e.g. `[shouting] 援護を頼む！`).

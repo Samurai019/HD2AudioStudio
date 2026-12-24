@@ -23,6 +23,7 @@ from common import (
     now_iso,
     read_csv_rows,
     resolve_archive_path,
+    resolve_role_archives,
     sha256_bytes,
     timestamp_id,
     win_no_window_flags,
@@ -32,16 +33,24 @@ from common import (
 VENDOR_DIR = STUDIO_ROOT / "vendor" / "hd2_audio_modder"
 
 
-def preflight(archive: Path, wwise: Path, template: Path) -> tuple[Path, Path, Path]:
-    archive, wwise, template = archive.resolve(), wwise.resolve(), template.resolve()
-    for label, path in [("Game archive", archive), ("WwiseConsole", wwise), ("Wwise template", template)]:
+def preflight(archive: Path | list[Path], wwise: Path, template: Path) -> tuple[Any, Path, Path]:
+    is_single = isinstance(archive, Path)
+    archive_list = [archive] if is_single else list(archive)
+    if not archive_list:
+        raise ValueError("At least one game archive must be provided.")
+    resolved_archives = [a.resolve() for a in archive_list]
+    wwise, template = wwise.resolve(), template.resolve()
+    for a in resolved_archives:
+        if not a.is_file():
+            raise ValueError(f"Game archive not found: {a}")
+        if not re.fullmatch(r"[0-9a-fA-F]{16}", a.name):
+            raise ValueError(f"Expected 16-hex original game archive filename, got: {a.name}")
+    for label, path in [("WwiseConsole", wwise), ("Wwise template", template)]:
         if not path.is_file():
             raise ValueError(f"{label} not found: {path}")
-    if not re.fullmatch(r"[0-9a-fA-F]{16}", archive.name):
-        raise ValueError(f"Expected 16-hex original game archive filename, got: {archive.name}")
     if not VENDOR_DIR.is_dir():
         raise ValueError(f"Vendored hd2_audio_modder missing: {VENDOR_DIR}")
-    return archive, wwise, template
+    return (resolved_archives[0] if is_single else resolved_archives), wwise, template
 
 
 def _run_console(command: list[Any], log_path: Path) -> None:
@@ -61,7 +70,7 @@ def build_patch(
     *,
     manifest: Path,
     audio_dir: Path,
-    archive: Path,
+    archive: Path | list[Path],
     wwise: Path,
     template: Path,
     output_root: Path,
@@ -70,18 +79,29 @@ def build_patch(
     zip_prefix: str = "HD2VoiceMod",
     allow_partial: bool = False,
 ) -> dict[str, Any]:
-    archive, wwise, template = preflight(archive, wwise, template)
+    archives_raw, wwise, template = preflight(archive, wwise, template)
+    archives = [archives_raw] if isinstance(archives_raw, Path) else list(archives_raw)
+    primary_data_dir = archives[0].parent
     manifest = manifest.resolve()
     audio_dir = audio_dir.resolve()
     output_root = output_root.resolve()
     report_root = report_root.resolve()
 
     for path in (output_root, report_root):
-        if path == archive.parent or archive.parent in path.parents:
+        if path == primary_data_dir or primary_data_dir in path.parents:
             raise ValueError("Output/report directories must NEVER be inside the game data folder.")
 
     _, rows = read_csv_rows(manifest)
     ready_rows = [r for r in rows if (r.get("status") or "ready") in ("ready", "approved")]
+    # Auto-include any additional archives referenced in manifest's archive_id column
+    seen_arch = {a.name for a in archives}
+    for r in ready_rows:
+        aid_col = (r.get("archive_id") or "").strip()
+        if aid_col and aid_col not in seen_arch and re.fullmatch(r"[0-9a-fA-F]{16}", aid_col):
+            extra_arch = (primary_data_dir / aid_col).resolve()
+            if extra_arch.is_file():
+                archives.append(extra_arch)
+                seen_arch.add(aid_col)
     ids = [(r.get("audio_id") or "").strip() for r in ready_rows]
     if not ids or len(ids) != len(set(ids)) or any(not re.fullmatch(r"\d+", x) for x in ids):
         raise ValueError("Manifest is empty, contains duplicate IDs, or has non-numeric audio_id.")
@@ -113,7 +133,8 @@ def build_patch(
     report: dict[str, Any] = {
         "started_at": now_iso(),
         "status": "running",
-        "archive": str(archive),
+        "archive": str(archives[0]),
+        "archives": [str(a) for a in archives],
         "manifest": str(manifest),
         "audio_dir": str(audio_dir),
         "patch_name": patch_name,
@@ -136,12 +157,13 @@ def build_patch(
         db = SQLiteDatabase(lambda: sqlite3.connect(":memory:"))
         db.cursor.execute("CREATE TABLE sound (wwise_short_id INTEGER)")
         mod = core.Mod("HD2AudioStudio", db)
-        env.set_data_path(str(archive.parent))
-        slim.slim_init(str(archive.parent))
+        env.set_data_path(str(primary_data_dir))
+        slim.slim_init(str(primary_data_dir))
 
-        print(f"[packager] Loading game archive: {archive}", flush=True)
-        if not mod.load_archive_file(str(archive)):
-            raise RuntimeError(f"Failed to load game archive: {archive}")
+        for arch in archives:
+            print(f"[packager] Loading game archive: {arch}", flush=True)
+            if not mod.load_archive_file(str(arch)):
+                raise RuntimeError(f"Failed to load game archive: {arch}")
 
         targets = {aid: mod.get_audio_source(int(aid)) for aid in ids}
         if len({id(a) for a in targets.values()}) != len(ids):
@@ -239,6 +261,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_pre = sub.add_parser("preflight", help="Verify game archive, WwiseConsole, and template paths")
+    p_pre.add_argument("--role", default=None, help="Target role (helldiver, mission_control, democracy_officer, eagle1, pelican1, buzzard1, ship_master, service_tech)")
     p_pre.add_argument("--slot", default="English1")
     p_pre.add_argument("--archive", type=str)
 
@@ -247,6 +270,7 @@ def main() -> int:
     p_pkg.add_argument("--audio-dir", required=True, type=Path)
     p_pkg.add_argument("--output-root", required=True, type=Path)
     p_pkg.add_argument("--report-root", required=True, type=Path)
+    p_pkg.add_argument("--role", default=None, help="Target role (helldiver, mission_control, democracy_officer, eagle1, pelican1, buzzard1, ship_master, service_tech)")
     p_pkg.add_argument("--slot", default="English1")
     p_pkg.add_argument("--archive", type=str)
     p_pkg.add_argument("--patch-name", type=str, default=None)
@@ -259,18 +283,18 @@ def main() -> int:
     template = Path(cfg["wwise"]["template_wproj"])
 
     if args.cmd == "preflight":
-        arch = resolve_archive_path(cfg, args.slot, args.archive)
-        a, w, t = preflight(arch, wwise, template)
-        print(json.dumps({"ok": True, "archive": str(a), "wwise": str(w), "template": str(t)}, ensure_ascii=False, indent=2))
+        archs = resolve_role_archives(cfg, role=args.role, slot=args.slot, archive_override=args.archive)
+        a_list, w, t = preflight(archs, wwise, template)
+        print(json.dumps({"ok": True, "archives": [str(a) for a in a_list], "wwise": str(w), "template": str(t)}, ensure_ascii=False, indent=2))
         return 0
 
     if args.cmd == "pack":
-        arch = resolve_archive_path(cfg, args.slot, args.archive)
+        archs = resolve_role_archives(cfg, role=args.role, slot=args.slot, archive_override=args.archive)
         patch_name = args.patch_name or cfg["game"].get("default_patch_name", "9ba626afa44a3aa3.patch_0")
         res = build_patch(
             manifest=args.manifest,
             audio_dir=args.audio_dir,
-            archive=arch,
+            archive=archs,
             wwise=wwise,
             template=template,
             output_root=args.output_root,

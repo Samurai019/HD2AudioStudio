@@ -1,18 +1,27 @@
 # HD2AudioStudio — Helldivers 2 AI Agent Voice Mod Studio
 
-一个面向《绝地潜兵 2》（Helldivers 2）的 **AI Agent Skill + 确定性音频生产工具箱**。  
-你只需提供一段角色参考音频（或任意角色 Wiki / 资料页链接），AI Agent 即可全权接管：**听音转写与战斗人设校准 → 12 条样片先行试听 → 785 条台词创作（A 忠实直译 / B 人设重塑）→ 批量情绪 TTS 合成 → FFmpeg 规范化与自动坏片重抽 → Wwise 无头编码与 SHA-256 回读校验 → 生成即用 ZIP MOD 包与四栏对比试听网页**。
+一个面向《绝地潜兵 2》（Helldivers 2）的 **AI Agent Skill + 确定性音频生产工具箱**，支持 **8 大游戏角色（玩家潜兵 4 槽位 + 7 大 NPC/支援播报角色，共 2,427 条精校三语母表）**。  
+你只需指定目标角色并提供一段参考音频（或任意角色 Wiki / 资料页链接），AI Agent 即可全权接管：**听音转写与人设校准 → 样片先行试听 → 全量台词创作（A 忠实直译 / B 人设重塑）→ 批量情绪 TTS 合成 → FFmpeg 规范化与自动坏片重抽 → Wwise 无头编码与 SHA-256 回读校验 → 生成即用 ZIP MOD 包与四栏对比试听网页**。
 
 ---
 
 ## 核心特性
 
-- **Agent Skill 驱动**：开箱即用的 `.agents/skills/hd2-voice-studio/`，遵循 **Step 0 静默体检 → Step 1 一页确认单 → Step 3 先跑 12 条样片 → Step 4 确认后再全量写作** 的防返工工作流。
-- **支持全部 4 个语音槽位（Voice 1–4）**：原生内置 `English1`（女1）、`English2`（男1）、`English3`（女2）、`English4`（男2）归档映射，可同时制作多角色共存语音包。
-- **785 条干净三语母表**：内置人工校对修复后的 `data/master_catalog.csv`（涵盖英/日/中标准直译、4 层分类与默认情绪标签，100% 覆盖游戏语音归档）。
-- **双台词路径 + 防出戏铁律**：
+- **Agent Skill 驱动**：开箱即用的 `.agents/skills/hd2-voice-studio/`，遵循 **Step 0 静默体检 → Step 1 首问选角色 + 一页确认单 → Step 3 按角色体量先跑 5–12 条样片 → Step 4 确认后再全量写作** 的防返工工作流。
+- **支持全 8 大角色（共 2,427 条精校三语 + 实听情绪母表）**：
+  - **玩家潜兵 (`helldiver`)**：内置 `English1`–`English4` 全部 4 个语音槽位（785 条，`data/master_catalog.csv`）。
+  - **7 大 NPC / 支援角色 (`data/catalogs/*.csv`，共 1,642 条)**：全部基于最新游戏本体归档核对，结合中英 1:1 Wwise `hierarchy_id` 官方配音提取、全量实听校对三语及 Drama 3 情绪标签：
+    - `mission_control`（任务播报，474 条）
+    - `democracy_officer`（民主官任务内 + 舰桥合集，490 条，自动多 Archive 合并打成单一 `patch_0`）
+    - `eagle1`（飞鹰一号，40 条）
+    - `pelican1`（鹈鹕一号，22 条）
+    - `buzzard1`（秃鹫一号重型轰炸机，151 条）
+    - `ship_master`（舰长，328 条）
+    - `service_tech`（维修技师，137 条）
+  - **多角色 Mod 天然共存**：7 个 NPC 角色底层 Wwise SoundBank 完全独立、零重叠，通过 Mod 管理器（或 `.patch_0` / `.patch_1` 叠加）可同时生效互不冲突。
+- **双台词路径 + 分角色防出戏规则**：
   - **路径 A（简化版）**：忠实套用《绝地潜兵 2》原版台词（原生支持日/中/英直出，其他语言可自动直译）。
-  - **路径 B（人设重塑）**：融合角色性格与口癖，强制锁定数字/方位/距离不魔改，且严禁出现原世界观主角称呼（如指挥官/提督/博士/老师等），100% 贴合 4 人小队战术通讯。
+  - **路径 B（人设重塑）**：融合角色性格与口癖；潜兵严格锁定数字/方位/距离与平级小队通讯，NPC 则按指挥/空袭/舰桥定位自然称呼潜兵并保持 HD2 世界观术语。
 - **四栏试听对比网页**：自动生成本地 `review.html`（原台词 / 原语音 / 新台词 / 新语音并排点播 + 勾选导出重抽清单）。
 - **游戏更新增量 Diff**：支持无头扫描最新游戏归档，自动比对新增/删除/变更的 `audio_id`。
 
@@ -79,9 +88,9 @@ copy config\studio.example.json config\studio.json
 
 Agent 会自动执行：
 1. **Step 0**：静默体检本地环境，缺项会给出明确指引；
-2. **Step 1**：分析参考音频（含日常 + 战斗语气校准），输出一页确认单让你确认人设、A/B 路线、语音槽位（1–4）、是否先试听样片及是否并行写台词；
-3. **Step 3**：先生成 12 条代表性样片和 `sample_review.html` 供你验收；
-4. **Step 4–7**：确认满意后全量创作 785 条台词、批量生成、FFmpeg 规范化与自动坏片重抽、无头 Wwise 编码回读校验，交付最终 **ZIP MOD 包** 与完整四栏对比网页 **`review.html`**。
+2. **Step 1**：首问确认目标角色（8 大角色任选其一），分析参考音频并输出一页确认单让你确认人设、A/B 路线、是否先试听样片及是否并行写台词；
+3. **Step 3**：按角色体量先生成 5–12 条代表性样片和 `sample_review.html` 供你验收；
+4. **Step 4–7**：确认满意后全量创作台词、批量生成、FFmpeg 规范化与自动坏片重抽、无头 Wwise 编码回读校验（民主官自动合并任务内+舰桥双归档为单补丁），交付最终 **ZIP MOD 包** 与完整四栏对比网页 **`review.html`**。
 
 ---
 
@@ -91,19 +100,21 @@ Agent 会自动执行：
 HD2AudioStudio/
 ├── .agents/skills/hd2-voice-studio/   # AI Agent Skill 定义与参考手册
 ├── config/
-│   └── studio.example.json            # 本机工具与 TTS 配置模板（复制为 studio.json 使用）
+│   └── studio.example.json            # 本机工具、8 角色注册表与 TTS 配置模板
 ├── data/
-│   ├── master_catalog.csv             # 785 条校对完成的英/日/中三语母表（含 Voice 1-4 ID）
+│   ├── master_catalog.csv             # 785 条潜兵英/日/中三语母表（Voice 1-4）
+│   ├── catalogs/                      # 7 个 NPC 角色精校三语 + 实听情绪母表（共 1,642 条）
 │   └── templates/                     # Wwise AudioConversionTemplate 转换模板
 ├── engine/                            # 确定性 Python CLI 工具箱
-│   ├── catalog.py                     # 母表/表格解析、游戏归档扫描、更新 Diff 与原声提取
+│   ├── catalog.py                     # 角色母表加载、表格解析、游戏归档扫描与更新 Diff
 │   ├── script_prep.py                 # 4 层分类、Path A 直出、Path B 批次导出/合并
-│   ├── drama3_tts.py                  # Drama 3 (audio.cpp) 批量/单条 TTS 适配器
+│   ├── drama3_tts.py                  # Drama 3 (audio.cpp) 批量/并发/单条 TTS 适配器
 │   ├── audio_qa.py                    # FFmpeg 48kHz 单声道规范化与自动物理质检
-│   ├── packager.py                    # 无头 Wwise 编码、Patch 回读 SHA-256 校验与 ZIP 打包
+│   ├── packager.py                    # 无头 Wwise 编码、多归档合并打包、SHA-256 校验与 ZIP 打包
 │   └── review_page.py                 # 四栏对比试听网页生成器
 ├── vendor/hd2_audio_modder/           # 内嵌的 hd2-audio-modder 核心无头模块
-└── tests/                             # 单元测试
+├── tests/                             # 单元测试
+└── CHANGELOG.md                       # 版本更新日志
 ```
 
 ---

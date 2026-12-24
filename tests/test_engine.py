@@ -215,6 +215,66 @@ class TestPackagerPreflight(unittest.TestCase):
         self.assertTrue(w.is_file())
         self.assertTrue(t.is_file())
 
+    def test_multi_archive_role_preflight(self) -> None:
+        cfg = common.load_studio_config()
+        archs = common.resolve_role_archives(cfg, role="democracy_officer")
+        self.assertEqual(len(archs), 2)
+        a_list, w, t = packager.preflight(
+            archs,
+            Path(cfg["wwise"]["console_exe"]),
+            Path(cfg["wwise"]["template_wproj"]),
+        )
+        self.assertEqual(len(a_list), 2)
+        self.assertTrue(all(a.is_file() for a in a_list))
+
+
+class TestMultiRoleCatalogs(unittest.TestCase):
+    def test_all_8_role_catalogs_valid(self) -> None:
+        cfg = common.load_studio_config()
+        roles = cfg.get("game", {}).get("roles", {})
+        self.assertEqual(
+            set(roles.keys()),
+            {
+                "helldiver",
+                "mission_control",
+                "democracy_officer",
+                "eagle1",
+                "pelican1",
+                "buzzard1",
+                "ship_master",
+                "service_tech",
+            },
+        )
+        for rkey, rcfg in roles.items():
+            cpath = Path(rcfg["catalog_csv"])
+            self.assertTrue(cpath.is_file(), f"Missing catalog for {rkey}: {cpath}")
+            _, rows = common.read_csv_rows(cpath)
+            self.assertGreater(len(rows), 0)
+            for r in rows:
+                self.assertTrue((r.get("english_text") or "").strip(), f"Empty EN in {rkey}")
+                self.assertTrue((r.get("japanese_text") or "").strip(), f"Empty JA in {rkey}")
+                self.assertTrue((r.get("chinese_text") or "").strip(), f"Empty ZH in {rkey}")
+                self.assertTrue((r.get("default_tags") or "").strip(), f"Empty tags in {rkey}")
+                if rkey != "helldiver":
+                    self.assertTrue((r.get("audio_id") or "").strip(), f"Empty audio_id in {rkey}")
+                    self.assertTrue((r.get("archive_id") or "").strip(), f"Empty archive_id in {rkey}")
+
+    def test_build_catalog_from_npc_master(self) -> None:
+        cfg = common.load_studio_config()
+        do_csv = Path(cfg["game"]["roles"]["democracy_officer"]["catalog_csv"])
+        with tempfile.TemporaryDirectory() as tmp_str:
+            out_csv = Path(tmp_str) / "catalog.csv"
+            rep = catalog.build_catalog_from_master(
+                master_csv=do_csv,
+                out_csv=out_csv,
+                slot="democracy_officer",
+                role="democracy_officer",
+            )
+            self.assertEqual(rep["ready_rows"], 490)
+            _, rows = common.read_csv_rows(out_csv)
+            archives = {r["archive_id"] for r in rows}
+            self.assertEqual(archives, {"7c221cf5b12213ac", "5ab4204a4e0ccbe8"})
+
 
 if __name__ == "__main__":
     unittest.main()

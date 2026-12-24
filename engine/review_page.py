@@ -299,6 +299,7 @@ def main() -> int:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--new-audio-dir", required=True, type=Path)
     parser.add_argument("--original-audio-dir", type=Path, default=None)
+    parser.add_argument("--role", default=None, help="Role key (e.g. helldiver, eagle1, democracy_officer)")
     parser.add_argument("--slot", default="English1")
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--title", default="HD2AudioStudio 语音对比试听台")
@@ -309,7 +310,11 @@ def main() -> int:
     if orig_dir is None:
         base_orig = cfg.get("audio", {}).get("original_audio_dir")
         if base_orig:
-            cand = Path(base_orig) / args.slot
+            subdir = args.slot
+            if args.role and args.role != "helldiver":
+                rcfg = cfg.get("game", {}).get("roles", {}).get(args.role, {})
+                subdir = rcfg.get("original_audio_subdir", args.role)
+            cand = Path(base_orig) / subdir
             if cand.is_dir():
                 orig_dir = cand
 

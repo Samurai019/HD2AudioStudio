@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import random
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -230,6 +232,7 @@ def run_batch(
     dry_run: bool,
     auto_start_server: bool,
     timeout: int,
+    concurrency: int = 1,
 ) -> dict[str, Any]:
     d3 = cfg["drama3"]
     base_url = d3["server_url"].rstrip("/")
@@ -268,12 +271,13 @@ def run_batch(
             output_dir.parent / "reference",
         )
 
-    results: list[dict[str, Any]] = []
+    results: list[dict[str, Any]] = [{}] * len(rows)
     generated = 0
     skipped = 0
     failed = 0
+    print_lock = threading.Lock()
 
-    for idx, row in enumerate(rows, start=1):
+    def process_one(idx: int, row: dict[str, str]) -> dict[str, Any]:
         aid = (row.get("audio_id") or "").strip()
         tts_input = (row.get("tts_input") or row.get("text") or "").strip()
         dst = output_dir / f"{aid}.wav"
@@ -288,22 +292,19 @@ def run_batch(
         if not aid or not tts_input:
             item["status"] = "failed"
             item["error"] = "empty audio_id or tts_input"
-            failed += 1
-            results.append(item)
-            continue
+            return item
 
         if dst.exists() and not overwrite:
             item["status"] = "skipped_existing"
-            skipped += 1
-            results.append(item)
-            print(f"[{idx}/{len(rows)}] skip {aid}", flush=True)
-            continue
+            with print_lock:
+                print(f"[{idx}/{len(rows)}] skip {aid}", flush=True)
+            return item
 
         if dry_run:
             item["status"] = "dry_run"
-            results.append(item)
-            print(f"[{idx}/{len(rows)}] dry-run {aid}: {tts_input}", flush=True)
-            continue
+            with print_lock:
+                print(f"[{idx}/{len(rows)}] dry-run {aid}: {tts_input}", flush=True)
+            return item
 
         req_opts = dict(base_opts)
         if fit_duration and row.get("original_duration_ms"):
@@ -315,7 +316,6 @@ def run_batch(
                 pass
 
         last_err = ""
-        ok_flag = False
         started = time.time()
         for attempt in range(1, max(1, retries + 1) + 1):
             attempt_opts = dict(req_opts)
@@ -344,24 +344,41 @@ def run_batch(
                 item["attempts"] = attempt
                 item["seconds"] = round(time.time() - started, 2)
                 item["wav"] = wav_info
-                generated += 1
-                ok_flag = True
-                print(
-                    f"[{idx}/{len(rows)}] ok {aid} ({wav_info['duration_ms']}ms in {item['seconds']}s)",
-                    flush=True,
-                )
-                break
+                with print_lock:
+                    print(
+                        f"[{idx}/{len(rows)}] ok {aid} ({wav_info['duration_ms']}ms in {item['seconds']}s)",
+                        flush=True,
+                    )
+                return item
             except Exception as exc:
                 last_err = str(exc)
                 if attempt <= retries:
-                    print(f"[{idx}/{len(rows)}] retry {attempt}/{retries} {aid}: {last_err}", file=sys.stderr, flush=True)
+                    with print_lock:
+                        print(f"[{idx}/{len(rows)}] retry {attempt}/{retries} {aid}: {last_err}", file=sys.stderr, flush=True)
                     time.sleep(1.0)
-        if not ok_flag:
-            item["status"] = "failed"
-            item["error"] = last_err
-            failed += 1
+        item["status"] = "failed"
+        item["error"] = last_err
+        with print_lock:
             print(f"[{idx}/{len(rows)}] FAIL {aid}: {last_err}", file=sys.stderr, flush=True)
-        results.append(item)
+        return item
+
+    workers = max(1, int(concurrency or 1))
+    if workers == 1:
+        for idx, row in enumerate(rows, start=1):
+            results[idx - 1] = process_one(idx, row)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            fut_map = {pool.submit(process_one, idx, row): idx - 1 for idx, row in enumerate(rows, start=1)}
+            for fut in as_completed(fut_map):
+                results[fut_map[fut]] = fut.result()
+
+    for item in results:
+        if item.get("status") == "generated":
+            generated += 1
+        elif item.get("status") == "skipped_existing":
+            skipped += 1
+        elif item.get("status") == "failed":
+            failed += 1
 
     report = {
         "generated_at": now_iso(),
@@ -409,6 +426,7 @@ def main() -> int:
     p_gen.add_argument("--dry-run", action="store_true")
     p_gen.add_argument("--ensure-server", action="store_true")
     p_gen.add_argument("--timeout", type=int, default=300)
+    p_gen.add_argument("--concurrency", type=int, default=1)
 
     args = parser.parse_args()
     cfg = load_studio_config(args.config)
@@ -443,6 +461,7 @@ def main() -> int:
             dry_run=args.dry_run,
             auto_start_server=args.ensure_server,
             timeout=args.timeout,
+            concurrency=args.concurrency,
         )
         print(
             json.dumps(

@@ -63,6 +63,72 @@
         "workbook_column": "English4",
         "description": "English Voice 4 (Male 2)"
       }
+    },
+    "roles": {
+      "helldiver": {
+        "display_name": "潜兵语音 (Helldiver)",
+        "catalog_csv": "F:/HD2AudioStudio/data/master_catalog.csv",
+        "slots": ["English1", "English2", "English3", "English4"],
+        "default_slot": "English1",
+        "comms_style": "squad_peer",
+        "audition_count": 12
+      },
+      "mission_control": {
+        "display_name": "任务播报 (Mission Control)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/mission_control.csv",
+        "archives": ["7c221cf5b12213ac"],
+        "original_audio_subdir": "mission_control",
+        "comms_style": "npc_tactical",
+        "audition_count": 12
+      },
+      "democracy_officer": {
+        "display_name": "民主官 (Democracy Officer，任务内外合集)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/democracy_officer.csv",
+        "archives": ["7c221cf5b12213ac", "5ab4204a4e0ccbe8"],
+        "original_audio_subdir": "democracy_officer",
+        "comms_style": "npc_orator",
+        "audition_count": 12
+      },
+      "eagle1": {
+        "display_name": "飞鹰一号 (Eagle-1)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/eagle1.csv",
+        "archives": ["7c221cf5b12213ac"],
+        "original_audio_subdir": "eagle1",
+        "comms_style": "npc_pilot",
+        "audition_count": 6
+      },
+      "pelican1": {
+        "display_name": "鹈鹕一号 (Pelican-1)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/pelican1.csv",
+        "archives": ["7c221cf5b12213ac"],
+        "original_audio_subdir": "pelican1",
+        "comms_style": "npc_pilot",
+        "audition_count": 5
+      },
+      "buzzard1": {
+        "display_name": "秃鹫一号 (Buzzard-1 重型轰炸机)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/buzzard1.csv",
+        "archives": ["7c221cf5b12213ac"],
+        "original_audio_subdir": "buzzard1",
+        "comms_style": "npc_pilot",
+        "audition_count": 8
+      },
+      "ship_master": {
+        "display_name": "舰长 (Ship Master)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/ship_master.csv",
+        "archives": ["5ab4204a4e0ccbe8"],
+        "original_audio_subdir": "ship_master",
+        "comms_style": "npc_ship_officer",
+        "audition_count": 10
+      },
+      "service_tech": {
+        "display_name": "维修技师 (Ship Service Technician)",
+        "catalog_csv": "F:/HD2AudioStudio/data/catalogs/service_tech.csv",
+        "archives": ["5ab4204a4e0ccbe8"],
+        "original_audio_subdir": "service_tech",
+        "comms_style": "npc_ship_crew",
+        "audition_count": 8
+      }
     }
   },
   "wwise": {
