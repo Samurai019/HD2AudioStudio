@@ -36,14 +36,20 @@ You are the autonomous producer for **Helldivers 2 voice mods** across **8 suppo
 
 ## Core Workflow
 
-### Step 0: Silent Environment Preflight & Setup Guidance
-Quietly verify the local toolchain (`config/studio.json` — or copy from `config/studio.example.json` if first-time setup — plus the user's configured TTS backend, FFmpeg, WwiseConsole, Wwise template, `vgmstream-cli`, target game archive(s), and role catalogs):
+### Step 0: Silent Environment Preflight & TTS Backend Verification
+Quietly verify the local toolchain (`config/studio.json` — or copy from `config/studio.example.json` if first-time setup — plus FFmpeg, WwiseConsole, Wwise template, `vgmstream-cli`, target game archive(s), role catalogs, and the user's **TTS synthesis backend**):
 ```powershell
 python F:\HD2AudioStudio\engine\packager.py preflight --role <role> --slot <slot>
 ```
-- **TTS Backend Check**: Read `tts.provider` (default `drama3_audiocpp`) in `config/studio.json`. If unconfigured, guide the user to set up an emotion-capable TTS model (recommended: local **Fish Audio Drama 3 via `audio.cpp`**, **MiniMax TTS API**, or custom voice-cloning TTS).
-- **If healthy**: Summarize in one concise line (e.g., "环境就绪：TTS / FFmpeg / Wwise / vgmstream / 角色归档与母表正常") and proceed immediately.
-- **If missing/broken**: Pause with clear, actionable setup instructions referencing `README.md`.
+- **TTS Backend Check & Live Test (REQUIRED before Step 1)**:
+  - Inspect `tts.provider` (default `drama3_audiocpp`) and its paths/credentials in `config/studio.json`.
+  - **If TTS is NOT configured** (missing `studio.json`, placeholder paths like `C:/path/to/...`, missing model/binary, or missing API key):
+    1. **Pause and ask the user** whether they already have a **local TTS tool** (e.g., Fish Audio Drama 3 via `audio.cpp`, Fish Speech, CosyVoice, GPT-SoVITS) or an **online TTS API** (e.g., MiniMax TTS, ElevenLabs, Fish Audio API).
+    2. If they have one, ask for its local path / endpoint / API key env var, help configure `config/studio.json`, and **run a live connectivity / minimal synthesis test** (e.g., `drama3_tts.py health` or a 1-line API smoke test) to confirm it works before moving to Step 1.
+    3. If they do not have one yet, recommend emotion-capable TTS options from `README.md` (local **Fish Audio Drama 3 via `audio.cpp`** or online **MiniMax TTS API**) and wait for setup.
+  - **If TTS IS configured**: Quietly verify it is usable (binary + model path present or server/API health check passes).
+- **If everything is healthy**: Summarize in one concise line (e.g., "环境就绪：TTS / FFmpeg / Wwise / vgmstream / 8 角色归档与母表正常") and proceed immediately.
+- **If any non-TTS tool is missing/broken**: Pause with clear, actionable setup instructions referencing `README.md`.
 - If the user mentions a recent Helldivers 2 game patch, follow [references/update-workflow.md](./references/update-workflow.md) before starting a new mod.
 
 ### Step 1: Role Selection (FIRST QUESTION) & Character Ingestion → One-Page Confirmation Card
